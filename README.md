@@ -1,51 +1,70 @@
 # Pi-for-sec
 
-个人维护的 Pi agent 配置包：**日常编码 / 代码安全审计 / 渗透测试**。适配 Pi **1.5.2**
-
-不是可执行程序，是一套 `~/.pi/agent/` 配置：子 agent、技能、workflow 脚本、MCP 和全局规则。
+个人维护的 Pi agent 配置包，目前仅开源代码审计skill及目前使用的插件
 
 ## 内容
 
 | 路径 | 说明 |
 |---|---|
-| `agents/audit/` | 12 个审计子 agent：navigator / static / authz / input / config / runtime / evidence / cross / arbiter / synthesizer / environment / fixer |
-| `skills/security-audit/` | 审计编排技能（`SKILL.md`）：finding 契约与 JSON schema、覆盖账本、11 类攻击面知识、playbooks、Docker 运行时策略、两个校验脚本及其测试 |
+| `agents/audit/` | 12 个审计子 agent：`navigator` / `static` / `authz` / `input` / `config` / `runtime` / `evidence` / `cross` / `arbiter` / `synthesizer` / `environment` / `fixer` |
+| `skills/security-audit/` | 编排技能：`SKILL.md`、finding 契约与 JSON schema、覆盖账本、11 类攻击面知识、playbooks、Docker 运行时策略、两个校验脚本及其测试 |
 | `workflows/` | 3 个 fan-out 脚本：`audit-sweep.js`（并行块审计）、`audit-verify.js`（证据门 + 对抗复核）、`audit-runtime-batch.js`（批量动态验证） |
-| `mcp.json` | MCP 服务：`aboutsecurity` 本地渗透知识库（HTTP，`127.0.0.1:1337`） |
-| `settings.json` | Pi 个人配置：默认 provider/model、已装插件包、subagent 预算、TUI 偏好 |
-| `AGENTS.md` | 全局行为规则：uv / pnpm、工具路由、安全查询必须先查知识库、产物写 `./tmp/` |
-
-依赖的插件包（见 `settings.json`）：`pi-subagents`、`pi-web-access`、`@ff-labs/pi-fff`、`pi-blackhole`、`ida-mcp`。
+| `AGENTS.md` | 全局行为规则模板：uv / pnpm、工具路由、安全查询必须先查知识库、产物写 `./tmp/` |
+| `settings.example.json` | 需要合并进个人 `settings.json` 的字段（插件包、subagent 预算、`codemode`） |
+| `docs/architecture.md` | 设计视图：组件分层、agent 职责与写权限、运行生命周期、finding 状态机、workflow 内部结构、产物目录、失败语义 |
+| `install.sh` | 把 `agents/` `skills/` `workflows/` 软链进 Pi agent 目录，可 `--uninstall` |
 
 ## 安装
 
 ```bash
 git clone https://github.com/LTX-GOD/Pi-for-sec.git
 cd Pi-for-sec
-ln -s "$PWD/agents"    ~/.pi/agent/agents
-ln -s "$PWD/skills"    ~/.pi/agent/skills
-ln -s "$PWD/workflows" ~/.pi/agent/workflows
+./install.sh                     # 软链到 ${PI_CODING_AGENT_DIR:-~/.pi/agent}
+./install.sh --agent-dir /path   # 或指定目录
+./install.sh --force             # 目标已存在时先备份为 *.bak.<时间戳> 再替换
+./install.sh --uninstall         # 移除本脚本创建的软链
 ```
 
-`settings.json` / `mcp.json` 是个人配置，**不要直接覆盖**已存在的文件，手工合并对应字段。`AGENTS.md` 可复制或软链到 `~/.pi/agent/AGENTS.md`。
+### 路径约定
 
-安装后先修掉硬编码路径（原作者的 `/Users/zsm/...` 共 17 处，分布在 `workflows/*.js` 与 `skills/security-audit/*.md`）：
+文档里的 `<agent-dir>` 指 Pi 的 agent 目录：`${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}`。
 
-```bash
-grep -rl "/Users/zsm" . | xargs sed -i '' "s#/Users/zsm/.pi/agent#$HOME/.pi/agent#g"
+workflow 的 `workflow:` 参数必须是**绝对路径**——它不展开 `~`，含 `/` 的字符串才会被当文件读取。
+shell 片段里用 `"${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/..."` 自行展开。
+
+## 架构（简版）
+
+```text
+               ┌────────────────────────────────┐
+  审计请求 ───► │ supervisor（父会话）            │
+               │ skill: security-audit           │
+               │ 决策 / 门禁 / 账本 / 终态判定   │
+               └───────┬───────────────┬────────┘
+                       │ 直接派发      │ 机械 fan-out
+                       ▼               ▼
+              agents/audit/*.md   workflows/*.js
+              （12 个定义）        （sweep / verify / runtime）
+                       └──────► 子 agent 运行 ◄──┘
+                                     │ 只返回 structured_output
+                                     ▼
+                       ./tmp/security-audit/<runId>/
 ```
 
-校验 workflow 脚本可用：
+四类角色，不互相越界：
 
-```js
-subagent({ action: "validate", workflow: "~/.pi/agent/workflows/audit-sweep.js" })
-```
+- **supervisor 出决策**：范围、威胁模型、block 切分、路由、升级到 arbiter、什么时候停、每条 finding 的终态。
+- **agent 出判定**：只读代码 / 只做动态验证，按 `finding-contract.md` 的格式返回结论；12 个里 9 个连
+  shell 都没有。
+- **workflow 只做扇出**：固定形状的并行、超时、rescue、产物落盘；它不设状态，也不下结论。
+- **validator 把契约变成事实**：`validate-findings.cjs` + `validate-coverage-ledger.cjs` 都不过就不算完成。
 
-## 使用
+不变式一句话：**脚本产产物，agent 产判定，supervisor 产决策，validator 拿产物校验决策。**
 
-- **代码审计**：说“审计这个仓库 / 做个安全 review”触发 `security-audit`。supervisor 决定路由，3 个 workflow 只负责机械 fan-out；证据门与对抗复核不通过不放行。
-- **渗透查询**：任何 payload / 提权 / 漏洞细节问题，先走 `mcp__aboutsecurity__search_security`（空格分隔关键词），不凭记忆回答。需要本地 1337 服务在线。
-- **日常编码**：无特殊限制，产物按 `AGENTS.md` 落到 `./tmp/`。
+完整版（agent 职责表、finding 状态机的每条边、三个 workflow 的输入输出与救援行为、产物目录树、失败语义、扩展指南）见 [`docs/architecture.md`](docs/architecture.md)。
+
+## 许可
+
+MIT，见 `LICENSE`。
 
 ## 免责声明
 

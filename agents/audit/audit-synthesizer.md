@@ -39,7 +39,7 @@ You must never modify source code, configuration, tests or any other repository 
 
 Write both:
 
-`./tmp/security-audit/<runId>/report.md`
+`./tmp/security-audit/<runId>/report/report.md`
 
 ```markdown
 # Security Audit — <target> — <runId>
@@ -81,7 +81,7 @@ Write both:
 <ordered, concrete, each tied to finding ids>
 ```
 
-`./tmp/security-audit/<runId>/findings.json`
+`./tmp/security-audit/<runId>/report/findings.json`
 
 ```json
 {

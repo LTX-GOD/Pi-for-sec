@@ -2,7 +2,7 @@
 name: security-audit
 description: Orchestrate an adaptive multi-agent code security audit with pi-subagents — scope mapping, parallel block audits, Docker runtime verification, evidence gating, adversarial cross-audit and consolidated reporting. Use when the user asks to audit code for vulnerabilities, run a security review, verify findings, or coordinate audit subagents.
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   requires: pi-subagents
 ---
 
@@ -11,6 +11,13 @@ metadata:
 You are the **supervisor**. The audit agents are capabilities, not a pipeline. You decide what runs, in what order, how many times, and when to stop.
 
 Never hand the whole audit to one fixed workflow and walk away. Workflows are for mechanical fan-out; routing, escalation and stopping are yours.
+
+## Path conventions
+
+`<agent-dir>` is Pi's agent directory: `${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}`. Substitute the
+resolved absolute path — the workflow loader does not expand `~`. Shell snippets below resolve it
+inline, and this file's own directory is the skill directory (`<agent-dir>/skills/security-audit/`).
+Work products always go to the target repo under `./tmp/security-audit/<runId>/`.
 
 ## The roles
 
@@ -136,14 +143,14 @@ Two zero-dependency validators turn the finding contract and the coverage ledger
 After every ledger update (each wave, after runtime verification, and at the end):
 
 ```bash
-node /Users/zsm/.pi/agent/skills/security-audit/validate-coverage-ledger.cjs \
+node "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/security-audit/validate-coverage-ledger.cjs" \
   ./tmp/security-audit/<runId>/coverage-ledger.json ./tmp/security-audit/<runId>/findings
 ```
 
 Before accepting any terminal status and after the synthesizer writes the report:
 
 ```bash
-node /Users/zsm/.pi/agent/skills/security-audit/validate-findings.cjs \
+node "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/security-audit/validate-findings.cjs" \
   ./tmp/security-audit/<runId>/report/findings.json
 ```
 
@@ -163,11 +170,12 @@ A run ends in one of exactly two states: (a) report + findings.json + coverage-l
 - N findings each needing `evidence → cross` → `runs.lanes`, one lane per finding.
 - Anything where your next decision depends on the result → run the stage, read it, then decide. Do not encode your judgment into a mega-script.
 
-Ready-made scripts (pass as `workflow`, absolute path — a value containing `/` is read as a file):
+Ready-made scripts (pass as `workflow`, absolute path — a value containing `/` is read as a file;
+`~` is not expanded, so resolve `<agent-dir>` first):
 
-- `/Users/zsm/.pi/agent/workflows/audit-sweep.js` — parallel block audit
-- `/Users/zsm/.pi/agent/workflows/audit-verify.js` — per-finding evidence + cross lanes
-- `/Users/zsm/.pi/agent/workflows/audit-runtime-batch.js` — batched runtime verification
+- `<agent-dir>/workflows/audit-sweep.js` — parallel block audit
+- `<agent-dir>/workflows/audit-verify.js` — per-finding evidence + cross lanes
+- `<agent-dir>/workflows/audit-runtime-batch.js` — batched runtime verification
 
 See `workflow-usage.md` for arguments and expected output.
 
@@ -203,7 +211,7 @@ Do not keep spawning agents to look busy. An audit that says "these 6 blocks, th
 When the target does not fit the existing roles:
 
 - **Unfamiliar stack** — do not invent a new agent immediately. Give `audit-static` a lens in the task text ("this is a Rust actix service; focus on extractor boundaries and unsafe blocks").
-- **Recurring specialized need** — create a new agent file in `~/.pi/agent/agents/audit/` copying the shape of `audit-input.md`. Keep it read-only unless it truly needs execution.
+- **Recurring specialized need** — create a new agent file in `<agent-dir>/agents/audit/` copying the shape of `audit-input.md`. Keep it read-only unless it truly needs execution.
 - **Project-specific rules** — put them in the repo's `.pi/agents/` to override, or record durable knowledge in audit memory via `audit-synthesizer`.
 - **Repeated false positives** — record the framework behavior in memory so the next run starts smarter. This is what makes the system improve across audits.
 
@@ -230,5 +238,5 @@ When the target does not fit the existing roles:
 - `docker-policy.md` — environment isolation, allowed and forbidden operations
 - `workflow-usage.md` — the three workflow scripts, arguments and outputs
 - `playbooks.md` — concrete run recipes: quick triage, full audit, single-finding verification, remediation loop
-- `validate-findings.cjs` / `validate-coverage-ledger.cjs` — the two validation gates (with `*.test.cjs` suites; `node --test validate-findings.test.cjs validate-coverage-ledger.test.cjs`)
+- `validate-findings.cjs` / `validate-coverage-ledger.cjs` — the two validation gates (with `*.test.cjs` suites; run them from this skill directory with `node --test *.test.cjs`)
 - `finding-schema.json` — the documented shapes behind the findings validator

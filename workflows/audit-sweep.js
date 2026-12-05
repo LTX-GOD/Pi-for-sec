@@ -2,7 +2,7 @@
 //
 // Usage:
 //   subagent({
-//     workflow: "/Users/zsm/.pi/agent/workflows/audit-sweep.js",
+//     workflow: "<agent-dir>/workflows/audit-sweep.js",
 //     args: {
 //       runId: "20260912-auth",
 //       blocks: [

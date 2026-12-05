@@ -1,0 +1,19 @@
+# Audit workspaces and scratch files
+tmp/
+*.bak
+*.bak.*
+
+# Local personal configuration (never commit: providers, models, tokens)
+settings.json
+.env
+.env.*
+
+# Node
+node_modules/
+pnpm-store/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+*.swp

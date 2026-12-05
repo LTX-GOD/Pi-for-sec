@@ -140,8 +140,8 @@ Pattern: `^[A-Za-z0-9][A-Za-z0-9._:/@+-]*$` (no spaces, no `#`).
 Run it on per-block findings and on the final consolidated file (exit 1 = invalid, errors to stderr):
 
 ```bash
-node /Users/zsm/.pi/agent/skills/security-audit/validate-findings.cjs ./tmp/security-audit/<runId>/findings   # dir of block files
-node /Users/zsm/.pi/agent/skills/security-audit/validate-findings.cjs ./tmp/security-audit/<runId>/report/findings.json
+node "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/security-audit/validate-findings.cjs" ./tmp/security-audit/<runId>/findings   # dir of block files
+node "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/security-audit/validate-findings.cjs" ./tmp/security-audit/<runId>/report/findings.json
 ```
 
 The report is not done until this passes and the prose matches the JSON.

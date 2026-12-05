@@ -1,0 +1,18 @@
+{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "packages": [
+    "npm:pi-web-access",
+    "npm:@ff-labs/pi-fff",
+    "npm:pi-blackhole",
+    "git:github.com/HexRaysSA/ida-mcp@latest",
+    "npm:pi-subagents"
+  ],
+  "extensions": [],
+  "defaultTools": [
+    "+codemode"
+  ],
+  "subagents": {
+    "defaultInheritGlobalContext": true,
+    "checkpointBeforeDeadlineMs": 300000
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "pi-for-sec",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pi agent configuration: security-audit skill, 12 audit subagents and three fan-out workflows",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test skills/security-audit/*.test.cjs",
+    "check:findings": "node skills/security-audit/validate-findings.cjs",
+    "check:ledger": "node skills/security-audit/validate-coverage-ledger.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

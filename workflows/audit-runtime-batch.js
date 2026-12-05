@@ -2,7 +2,7 @@
 //
 // Usage:
 //   subagent({
-//     workflow: "/Users/zsm/.pi/agent/workflows/audit-runtime-batch.js",
+//     workflow: "<agent-dir>/workflows/audit-runtime-batch.js",
 //     args: {
 //       runId: "20260912-auth",
 //       environment: { base_url: "http://127.0.0.1:18080", compose_project: "audit_20260912-auth",

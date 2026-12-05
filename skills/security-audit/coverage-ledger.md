@@ -80,7 +80,7 @@ The report's first section states, derived from the ledger: N blocks covered, M 
 Run after every ledger update and at the end of the run:
 
 ```bash
-node /Users/zsm/.pi/agent/skills/security-audit/validate-coverage-ledger.cjs \
+node "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/security-audit/validate-coverage-ledger.cjs" \
   <workspace>/coverage-ledger.json <workspace>/findings
 ```
 

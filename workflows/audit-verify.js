@@ -2,7 +2,7 @@
 //
 // Usage:
 //   subagent({
-//     workflow: "/Users/zsm/.pi/agent/workflows/audit-verify.js",
+//     workflow: "<agent-dir>/workflows/audit-verify.js",
 //     args: { runId: "20260912-auth", findings: [ <finding objects> ] },
 //     async: true
 //   })

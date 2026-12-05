@@ -28,8 +28,8 @@ audit-navigator (block budget 12-20)
   -> audit-verify.js on everything above low
   -> audit-arbiter on conflicts and stuck uncertain findings
   -> validate-findings.cjs on <workspace>/findings
-  -> audit-synthesizer -> report.md + findings.json
-  -> validate both gates (findings.json + ledger); anything unfinished stays
+  -> audit-synthesizer -> report/report.md + report/findings.json
+  -> validate both gates (report/findings.json + coverage-ledger.json); anything unfinished stays
      in the ledger and the report's first section, never silently dropped
 ```
 

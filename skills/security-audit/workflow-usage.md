@@ -2,17 +2,23 @@
 
 Three scripts cover the mechanical fan-out. Everything else stays in your hands as direct `subagent` calls.
 
+Path placeholders used below:
+
+- `<agent-dir>` — Pi's agent directory, `${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}`, as an absolute path.
+  The workflow loader does not expand `~`, so substitute the resolved path in every `workflow:` value.
+- `<workspace>` — the run's artifact directory, `./tmp/security-audit/<runId>/` inside the target repo.
+
 Validate any script before first use:
 
 ```js
-subagent({ action: "validate", workflow: "/Users/zsm/.pi/agent/workflows/audit-sweep.js" })
+subagent({ action: "validate", workflow: "<agent-dir>/workflows/audit-sweep.js" })
 ```
 
 ## audit-sweep.js — parallel block audit
 
 ```js
 subagent({
-  workflow: "/Users/zsm/.pi/agent/workflows/audit-sweep.js",
+  workflow: "<agent-dir>/workflows/audit-sweep.js",
   args: {
     runId: "20260912-auth",
     blocks: [
@@ -65,7 +71,7 @@ Next step: feed `runtime_questions` to the environment decision, and feed findin
 
 ```js
 subagent({
-  workflow: "/Users/zsm/.pi/agent/workflows/audit-verify.js",
+  workflow: "<agent-dir>/workflows/audit-verify.js",
   args: {
     runId: "20260912-auth",
     findings: [ /* finding objects from the sweep */ ],
@@ -96,7 +102,7 @@ Prerequisite: `audit-environment` reported `status: "ready"`.
 
 ```js
 subagent({
-  workflow: "/Users/zsm/.pi/agent/workflows/audit-runtime-batch.js",
+  workflow: "<agent-dir>/workflows/audit-runtime-batch.js",
   args: {
     runId: "20260912-auth",
     environment: {
@@ -157,8 +163,8 @@ Sandbox rules that matter here:
 The scripts produce artifacts; the validators make them checkable. Run both before treating a run as done (the supervisor runs these — agents have no shell):
 
 ```bash
-node /Users/zsm/.pi/agent/skills/security-audit/validate-findings.cjs ./tmp/security-audit/<runId>/report/findings.json
-node /Users/zsm/.pi/agent/skills/security-audit/validate-coverage-ledger.cjs \
+node "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/security-audit/validate-findings.cjs" ./tmp/security-audit/<runId>/report/findings.json
+node "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/security-audit/validate-coverage-ledger.cjs" \
   ./tmp/security-audit/<runId>/coverage-ledger.json ./tmp/security-audit/<runId>/findings
 ```
 
